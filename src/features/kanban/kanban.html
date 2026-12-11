@@ -14,52 +14,66 @@
   <div
     class="mt-4 bg-white border border-slate-200 rounded-xl p-3 flex flex-wrap items-center gap-3"
   >
-    <input
-      type="text"
-      [(ngModel)]="searchQuery"
-      placeholder="Buscar tarjetas por título o descripción..."
-      class="flex-1 min-w-[200px] px-3.5 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-lg outline-none focus:bg-white focus:border-slate-900"
-    />
+    <div class="relative flex-1 min-w-[200px]">
+      <lucide-icon
+        [img]="icons.Search"
+        [size]="15"
+        class="text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
+      />
+      <input
+        type="text"
+        [(ngModel)]="searchQuery"
+        placeholder="Buscar tarjetas por título o descripción..."
+        class="w-full pl-9 pr-3.5 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-lg outline-none focus:bg-white focus:border-slate-900"
+      />
+    </div>
 
-    <select
-      [(ngModel)]="assigneeFilter"
-      class="px-2.5 py-1.5 text-xs border border-slate-200 rounded-lg bg-white text-slate-700"
-    >
-      <option value="">Todos los responsables</option>
-      @for (m of members(); track m.userId) {
-        <option [value]="m.userId">{{ m.user.fullName }}</option>
-      }
-    </select>
+    <div class="flex flex-wrap items-center gap-2">
+      <span class="inline-flex items-center gap-1.5 text-xs text-slate-500 mr-1">
+        <lucide-icon [img]="icons.SlidersHorizontal" [size]="14" />
+        Filtros:
+      </span>
 
-    <select
-      [(ngModel)]="labelFilter"
-      class="px-2.5 py-1.5 text-xs border border-slate-200 rounded-lg bg-white text-slate-700"
-    >
-      <option value="">Todas las etiquetas</option>
-      @for (lbl of labels(); track lbl.id) {
-        <option [value]="lbl.id">{{ lbl.name }}</option>
-      }
-    </select>
-
-    <select
-      [(ngModel)]="dueFilter"
-      class="px-2.5 py-1.5 text-xs border border-slate-200 rounded-lg bg-white text-slate-700"
-    >
-      <option value="">Cualquier fecha</option>
-      <option value="overdue">Vencidas</option>
-      <option value="upcoming">Vigentes</option>
-      <option value="none">Sin fecha</option>
-    </select>
-
-    @if (hasFilters()) {
-      <button
-        type="button"
-        (click)="clearFilters()"
-        class="text-xs font-medium text-slate-700 underline cursor-pointer"
+      <select
+        [(ngModel)]="assigneeFilter"
+        class="px-2.5 py-1.5 text-xs border border-slate-200 rounded-lg bg-white text-slate-700"
       >
-        Limpiar
-      </button>
-    }
+        <option value="">Todos los responsables</option>
+        @for (m of members(); track m.userId) {
+          <option [value]="m.userId">{{ m.user.fullName }}</option>
+        }
+      </select>
+
+      <select
+        [(ngModel)]="labelFilter"
+        class="px-2.5 py-1.5 text-xs border border-slate-200 rounded-lg bg-white text-slate-700"
+      >
+        <option value="">Todas las etiquetas</option>
+        @for (lbl of labels(); track lbl.id) {
+          <option [value]="lbl.id">{{ lbl.name }}</option>
+        }
+      </select>
+
+      <select
+        [(ngModel)]="dueFilter"
+        class="px-2.5 py-1.5 text-xs border border-slate-200 rounded-lg bg-white text-slate-700"
+      >
+        <option value="">Cualquier fecha</option>
+        <option value="overdue">Vencidas</option>
+        <option value="upcoming">Vigentes</option>
+        <option value="none">Sin fecha</option>
+      </select>
+
+      @if (hasFilters()) {
+        <button
+          type="button"
+          (click)="clearFilters()"
+          class="text-xs font-medium text-slate-700 underline cursor-pointer"
+        >
+          Limpiar
+        </button>
+      }
+    </div>
   </div>
 
   <!-- Alerta WIP o errores de API -->
@@ -67,13 +81,17 @@
     <div
       class="mt-4 px-4 py-3 rounded-lg bg-amber-50 border border-amber-300 text-amber-900 text-xs flex items-center justify-between gap-4"
     >
-      <span>{{ alertMessage() }}</span>
+      <div class="flex items-center gap-2">
+        <lucide-icon [img]="icons.TriangleAlert" [size]="16" class="shrink-0" />
+        <span>{{ alertMessage() }}</span>
+      </div>
       <button
         type="button"
         (click)="alertMessage.set(null)"
-        class="font-semibold hover:underline cursor-pointer"
+        aria-label="Cerrar alerta"
+        class="p-1 hover:bg-black/5 rounded cursor-pointer"
       >
-        Cerrar
+        <lucide-icon [img]="icons.X" [size]="14" />
       </button>
     </div>
   }
@@ -89,59 +107,78 @@
           <div class="pb-3 mb-3 border-b border-slate-200">
             <div class="flex items-center justify-between gap-2">
               @if (editingListId() === list.id) {
-                <div class="flex items-center gap-1 flex-1">
+                <div class="flex items-center gap-1 w-full min-w-0">
                   <input
                     type="text"
                     [(ngModel)]="editListTitle"
-                    class="flex-1 px-2 py-1 text-xs font-semibold bg-white border border-slate-300 rounded"
+                    (keyup.enter)="saveRenameList(list.id)"
+                    (keyup.escape)="editingListId.set(null)"
+                    class="min-w-0 flex-1 px-2 py-1 text-xs font-semibold bg-white border border-slate-300 rounded outline-none focus:border-slate-900"
                   />
                   <button
                     type="button"
                     (click)="saveRenameList(list.id)"
-                    class="text-xs font-medium text-slate-900 px-2 py-1 cursor-pointer"
+                    title="Guardar nombre"
+                    aria-label="Guardar nombre"
+                    class="shrink-0 p-1 text-emerald-700 hover:bg-emerald-50 rounded cursor-pointer"
                   >
-                    OK
+                    <lucide-icon [img]="icons.Check" [size]="14" />
+                  </button>
+                  <button
+                    type="button"
+                    (click)="editingListId.set(null)"
+                    title="Cancelar"
+                    aria-label="Cancelar"
+                    class="shrink-0 p-1 text-slate-400 hover:bg-slate-200 hover:text-slate-700 rounded cursor-pointer"
+                  >
+                    <lucide-icon [img]="icons.X" [size]="14" />
                   </button>
                 </div>
               } @else {
                 <h2 class="text-sm font-semibold text-slate-900 truncate">{{ list.title }}</h2>
-              }
 
-              @if (isAdmin()) {
-                <div class="flex items-center gap-1 text-[11px] text-slate-500 shrink-0">
-                  <button
-                    type="button"
-                    [disabled]="idx === 0"
-                    (click)="moveListOrder(idx, -1)"
-                    title="Mover izquierda"
-                    class="px-1 hover:text-slate-900 disabled:opacity-30 cursor-pointer"
-                  >
-                    ←
-                  </button>
-                  <button
-                    type="button"
-                    [disabled]="idx === lists().length - 1"
-                    (click)="moveListOrder(idx, 1)"
-                    title="Mover derecha"
-                    class="px-1 hover:text-slate-900 disabled:opacity-30 cursor-pointer"
-                  >
-                    →
-                  </button>
-                  <button
-                    type="button"
-                    (click)="startRenameList(list)"
-                    class="px-1 hover:text-slate-900 cursor-pointer"
-                  >
-                    Editar
-                  </button>
-                  <button
-                    type="button"
-                    (click)="archiveList(list.id)"
-                    class="px-1 hover:text-red-700 cursor-pointer"
-                  >
-                    Archivar
-                  </button>
-                </div>
+                @if (isAdmin()) {
+                  <div class="flex shrink-0 items-center gap-1 text-slate-500">
+                    <button
+                      type="button"
+                      [disabled]="idx === 0"
+                      (click)="moveListOrder(idx, -1)"
+                      title="Mover izquierda"
+                      aria-label="Mover izquierda"
+                      class="p-1 hover:text-slate-900 disabled:opacity-30 cursor-pointer disabled:cursor-default"
+                    >
+                      <lucide-icon [img]="icons.ArrowLeft" [size]="14" />
+                    </button>
+                    <button
+                      type="button"
+                      [disabled]="idx === lists().length - 1"
+                      (click)="moveListOrder(idx, 1)"
+                      title="Mover derecha"
+                      aria-label="Mover derecha"
+                      class="p-1 hover:text-slate-900 disabled:opacity-30 cursor-pointer disabled:cursor-default"
+                    >
+                      <lucide-icon [img]="icons.ArrowRight" [size]="14" />
+                    </button>
+                    <button
+                      type="button"
+                      (click)="startRenameList(list)"
+                      title="Renombrar lista"
+                      aria-label="Renombrar lista"
+                      class="p-1 hover:text-slate-900 cursor-pointer"
+                    >
+                      <lucide-icon [img]="icons.Pencil" [size]="14" />
+                    </button>
+                    <button
+                      type="button"
+                      (click)="archiveList(list.id)"
+                      title="Archivar lista"
+                      aria-label="Archivar lista"
+                      class="p-1 hover:text-red-700 cursor-pointer"
+                    >
+                      <lucide-icon [img]="icons.Archive" [size]="14" />
+                    </button>
+                  </div>
+                }
               }
             </div>
 
@@ -156,6 +193,9 @@
               >
                 @if (list.wipLimit !== null) {
                   WIP {{ list.cards.length }}/{{ list.wipLimit }}
+                  @if (list.cards.length >= list.wipLimit) {
+                    · Tope
+                  }
                 } @else {
                   {{ list.cards.length }} tarjetas · Sin WIP
                 }
@@ -225,9 +265,15 @@
                 <div
                   class="mt-3 pt-2 border-t border-slate-100 flex items-center justify-between gap-2 text-[11px] font-mono text-slate-500"
                 >
-                  <div class="flex flex-wrap items-center gap-2">
+                  <div class="flex flex-wrap items-center gap-2.5">
                     @if (card.dueDate) {
-                      <span [class]="isOverdue(card.dueDate) ? 'text-red-700 font-semibold' : ''">
+                      <span
+                        [class]="
+                          'inline-flex items-center gap-1 ' +
+                          (isOverdue(card.dueDate) ? 'text-red-700 font-semibold' : '')
+                        "
+                      >
+                        <lucide-icon [img]="icons.Calendar" [size]="12" />
                         {{ card.dueDate | date: 'MM-dd' }}
                         @if (isOverdue(card.dueDate)) {
                           · Vencida
@@ -235,10 +281,16 @@
                       </span>
                     }
                     @if (card.checklist.length > 0) {
-                      <span>✓ {{ completedChecklistCount(card) }}/{{ card.checklist.length }}</span>
+                      <span class="inline-flex items-center gap-1">
+                        <lucide-icon [img]="icons.SquareCheck" [size]="12" />
+                        {{ completedChecklistCount(card) }}/{{ card.checklist.length }}
+                      </span>
                     }
                     @if (commentsCount(card) > 0) {
-                      <span>💬 {{ commentsCount(card) }}</span>
+                      <span class="inline-flex items-center gap-1">
+                        <lucide-icon [img]="icons.MessageSquare" [size]="12" />
+                        {{ commentsCount(card) }}
+                      </span>
                     }
                   </div>
 
@@ -312,9 +364,10 @@
                 <button
                   type="button"
                   (click)="openAddCard(list)"
-                  class="w-full py-2 text-xs font-medium text-slate-700 hover:bg-slate-200/70 rounded-lg cursor-pointer"
+                  class="w-full py-2 text-xs font-medium text-slate-700 hover:bg-slate-200/70 rounded-lg inline-flex items-center justify-center gap-1.5 cursor-pointer"
                 >
-                  + Nueva tarjeta
+                  <lucide-icon [img]="icons.Plus" [size]="14" />
+                  Nueva tarjeta
                 </button>
               }
             </div>
@@ -367,9 +420,10 @@
             <button
               type="button"
               (click)="showAddList.set(true)"
-              class="w-full py-3.5 px-4 rounded-xl text-xs font-medium border border-dashed border-slate-300 text-slate-600 hover:border-slate-500 hover:bg-white cursor-pointer"
+              class="w-full py-3.5 px-4 rounded-xl text-xs font-medium border border-dashed border-slate-300 text-slate-600 hover:border-slate-500 hover:bg-white inline-flex items-center justify-center gap-1.5 cursor-pointer"
             >
-              + Agregar lista
+              <lucide-icon [img]="icons.Plus" [size]="15" />
+              Agregar lista
             </button>
           }
         </div>

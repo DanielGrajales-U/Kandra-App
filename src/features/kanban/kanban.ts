@@ -17,6 +17,22 @@ import {
 } from "@angular/core";
 import { FormsModule } from "@angular/forms";
 import { ActivatedRoute } from "@angular/router";
+import {
+	Archive,
+	ArrowLeft,
+	ArrowRight,
+	Calendar,
+	Check,
+	LucideAngularModule,
+	MessageSquare,
+	Pencil,
+	Plus,
+	Search,
+	SlidersHorizontal,
+	SquareCheck,
+	TriangleAlert,
+	X,
+} from "lucide-angular";
 import type { BoardRole } from "../../core/models/Auth";
 import type { BoardLabel, BoardMember } from "../../core/models/Board";
 import type { KanbanCard } from "../../core/models/Card";
@@ -35,6 +51,7 @@ import { CardModal } from "./card-modal/card-modal";
 		CdkDropList,
 		CdkDrag,
 		CardModal,
+		LucideAngularModule,
 	],
 	templateUrl: "./kanban.html",
 })
@@ -43,6 +60,21 @@ export class KanbanPage implements OnInit {
 	private readonly boardService = inject(BoardService);
 	private readonly listsService = inject(ListsService);
 	private readonly cardService = inject(CardService);
+	readonly icons = {
+		TriangleAlert,
+		Archive,
+		ArrowLeft,
+		ArrowRight,
+		Calendar,
+		Check,
+		SquareCheck,
+		MessageSquare,
+		Pencil,
+		Plus,
+		Search,
+		SlidersHorizontal,
+		X,
+	};
 
 	boardId = "";
 	readonly boardName = signal("");
