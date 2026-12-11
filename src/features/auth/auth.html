@@ -1,0 +1,109 @@
+<div class="min-h-screen bg-slate-50 flex items-center justify-center px-4 py-12">
+  <div class="w-full max-w-md bg-white border border-slate-200 rounded-xl p-8">
+    <div class="flex items-center justify-between gap-4 pb-6 mb-6 border-b border-slate-200">
+      <div>
+        <h1 class="text-xl font-bold tracking-tight text-slate-900">KANDRA</h1>
+        <p class="text-xs text-slate-500 mt-0.5">
+          @if (mode() === 'login') {
+            Inicia sesión para ver tus tableros
+          } @else {
+            Crea tu cuenta de trabajo
+          }
+        </p>
+      </div>
+
+      <div class="flex items-center p-1 bg-slate-100 rounded-lg">
+        <button
+          type="button"
+          (click)="setMode('login')"
+          [class]="
+            mode() === 'login'
+              ? 'px-3 py-1.5 text-xs font-medium rounded-md bg-slate-900 text-white cursor-pointer'
+              : 'px-3 py-1.5 text-xs font-medium rounded-md text-slate-600 hover:text-slate-900 cursor-pointer'
+          "
+        >
+          Iniciar sesión
+        </button>
+        <button
+          type="button"
+          (click)="setMode('register')"
+          [class]="
+            mode() === 'register'
+              ? 'px-3 py-1.5 text-xs font-medium rounded-md bg-slate-900 text-white cursor-pointer'
+              : 'px-3 py-1.5 text-xs font-medium rounded-md text-slate-600 hover:text-slate-900 cursor-pointer'
+          "
+        >
+          Registrarse
+        </button>
+      </div>
+    </div>
+
+    <form [formGroup]="form" (ngSubmit)="onSubmit()" class="space-y-4">
+      @if (mode() === 'register') {
+        <div>
+          <label class="block text-xs font-medium text-slate-700 mb-1.5">Nombre completo</label>
+          <input
+            type="text"
+            formControlName="fullName"
+            placeholder="Ej. Ana Prueba"
+            class="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-lg outline-none focus:border-slate-900"
+          />
+        </div>
+      }
+
+      <div>
+        <label class="block text-xs font-medium text-slate-700 mb-1.5">Correo electrónico</label>
+        <input
+          type="email"
+          formControlName="email"
+          placeholder="usuario@ejemplo.edu.co"
+          class="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-lg outline-none focus:border-slate-900"
+        />
+      </div>
+
+      <div>
+        <label class="block text-xs font-medium text-slate-700 mb-1.5">Contraseña</label>
+        <input
+          type="password"
+          formControlName="password"
+          placeholder="Mínimo 8 caracteres"
+          class="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-lg outline-none focus:border-slate-900"
+        />
+      </div>
+
+      @if (mode() === 'register') {
+        <div>
+          <label class="block text-xs font-medium text-slate-700 mb-1.5"
+            >Confirmar contraseña</label
+          >
+          <input
+            type="password"
+            formControlName="confirmPassword"
+            placeholder="Repite tu contraseña"
+            class="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-lg outline-none focus:border-slate-900"
+          />
+        </div>
+      }
+
+      @if (errorMessage()) {
+        <div class="p-3 rounded-lg text-xs bg-red-50 border border-red-200 text-red-700">
+          {{ errorMessage() }}
+        </div>
+      }
+
+      <button
+        type="submit"
+        [disabled]="loading()"
+        class="w-full py-2.5 text-sm font-medium bg-slate-900 text-white rounded-lg hover:bg-slate-800 disabled:opacity-50 transition-colors cursor-pointer"
+      >
+        @if (loading()) {
+          Procesando...
+        } @else if (mode() === 'login') {
+          Entrar a la plataforma
+        } @else {
+          Crear cuenta
+        }
+      </button>
+    </form>
+  </div>
+</div>

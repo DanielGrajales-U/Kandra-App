@@ -1,0 +1,293 @@
+<div
+  class="fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4 overflow-y-auto"
+  (click)="closed.emit()"
+>
+  <div
+    class="w-full max-w-3xl max-h-[90vh] overflow-y-auto bg-white border border-slate-200 rounded-xl shadow-xl"
+    (click)="$event.stopPropagation()"
+  >
+    @if (loading() || !card()) {
+      <div class="p-8 text-center text-sm text-slate-500">Cargando detalle...</div>
+    } @else {
+      <!-- Cabecera -->
+      <div class="px-6 py-4 border-b border-slate-200 flex items-start justify-between gap-4">
+        <div class="flex-1">
+          @if (canEdit()) {
+            <input
+              type="text"
+              [(ngModel)]="titleInput"
+              (blur)="saveBasicInfo()"
+              class="w-full text-lg font-bold text-slate-900 border border-transparent hover:border-slate-200 focus:border-slate-900 rounded-md px-2 py-1 -ml-2 outline-none"
+            />
+          } @else {
+            <h2 class="text-lg font-bold text-slate-900">{{ card()!.title }}</h2>
+          }
+
+          <div class="mt-1.5 flex flex-wrap items-center gap-2 text-xs text-slate-500">
+            <span>Lista:</span>
+            <select
+              [ngModel]="card()!.listId"
+              [disabled]="!canEdit()"
+              (ngModelChange)="onListChange($event)"
+              class="text-xs font-medium text-slate-800 border border-slate-300 rounded-md px-2 py-1 bg-white disabled:bg-slate-100"
+            >
+              @for (list of lists(); track list.id) {
+                <option [value]="list.id">
+                  {{ list.title }}
+                  @if (list.wipLimit !== null) {
+                    (WIP {{ list.cards.length }}/{{ list.wipLimit }})
+                  }
+                </option>
+              }
+            </select>
+            @if (!canEdit()) {
+              <span class="text-amber-700 font-medium">· Solo lectura (Observador)</span>
+            }
+          </div>
+        </div>
+
+        <button
+          type="button"
+          (click)="closed.emit()"
+          class="px-2.5 py-1 text-xs font-medium text-slate-500 hover:text-slate-900 rounded-md hover:bg-slate-100 cursor-pointer"
+        >
+          Cerrar ✕
+        </button>
+      </div>
+
+      @if (errorMessage()) {
+        <div
+          class="mx-6 mt-4 p-3 rounded-lg text-xs bg-amber-50 border border-amber-300 text-amber-900"
+        >
+          {{ errorMessage() }}
+        </div>
+      }
+
+      <div class="p-6 grid grid-cols-1 lg:grid-cols-12 gap-8">
+        <!-- Columna izquierda: Descripción, Checklist y Comentarios -->
+        <div class="lg:col-span-8 space-y-6">
+          <!-- Descripción -->
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-2">Descripción</label>
+            <textarea
+              [(ngModel)]="descriptionInput"
+              [disabled]="!canEdit()"
+              (blur)="saveBasicInfo()"
+              rows="3"
+              placeholder="Agrega criterios de aceptación o notas..."
+              class="w-full px-3 py-2 text-sm text-slate-800 border border-slate-300 rounded-lg outline-none focus:border-slate-900 disabled:bg-slate-50"
+            ></textarea>
+          </div>
+
+          <!-- Checklist -->
+          <div>
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-xs font-semibold text-slate-700">Lista de verificación</span>
+              <span class="text-xs font-mono text-slate-500">
+                {{ completedCount() }}/{{ card()!.checklist.length }} ({{ checklistPercent() }}%)
+              </span>
+            </div>
+
+            <div class="w-full h-1.5 bg-slate-200 rounded-full overflow-hidden mb-3">
+              <div
+                class="h-full bg-slate-900 transition-all"
+                [style.width.%]="checklistPercent()"
+              ></div>
+            </div>
+
+            <div class="space-y-2">
+              @for (item of card()!.checklist; track item.id) {
+                <div
+                  class="flex items-center justify-between gap-2 py-1.5 border-b border-slate-100"
+                >
+                  <label class="flex items-center gap-2.5 text-sm text-slate-800 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      [checked]="item.completed"
+                      [disabled]="!canEdit()"
+                      (change)="toggleChecklist(item)"
+                      class="rounded border-slate-300"
+                    />
+                    <span [class]="item.completed ? 'line-through text-slate-400' : ''">
+                      {{ item.text }}
+                    </span>
+                  </label>
+
+                  @if (canEdit()) {
+                    <button
+                      type="button"
+                      (click)="removeChecklist(item.id)"
+                      class="text-xs text-slate-400 hover:text-red-600 cursor-pointer"
+                    >
+                      Quitar
+                    </button>
+                  }
+                </div>
+              }
+            </div>
+
+            @if (canEdit()) {
+              <form (ngSubmit)="addChecklist()" class="mt-3 flex gap-2">
+                <input
+                  type="text"
+                  name="newChecklistText"
+                  [(ngModel)]="newChecklistText"
+                  placeholder="Añadir subtarea..."
+                  class="flex-1 px-3 py-1.5 text-xs border border-slate-300 rounded-lg outline-none focus:border-slate-900"
+                />
+                <button
+                  type="submit"
+                  class="px-3 py-1.5 text-xs font-medium bg-slate-900 text-white rounded-lg hover:bg-slate-800 cursor-pointer"
+                >
+                  Agregar
+                </button>
+              </form>
+            }
+          </div>
+
+          <!-- Comentarios -->
+          <div>
+            <p class="text-xs font-semibold text-slate-700 mb-3">
+              Comentarios ({{ card()!.comments?.length ?? 0 }})
+            </p>
+
+            <div class="space-y-3 mb-4">
+              @for (c of card()!.comments ?? []; track c.id) {
+                <div class="p-3 rounded-lg bg-slate-50 border border-slate-200/80">
+                  <div class="flex items-center justify-between gap-2 text-xs">
+                    <div>
+                      <span class="font-semibold text-slate-900">{{ c.author.fullName }}</span>
+                      <span class="text-slate-400">
+                        · {{ c.createdAt | date: 'dd MMM, HH:mm' }}</span
+                      >
+                    </div>
+                    @if (canEdit()) {
+                      <button
+                        type="button"
+                        (click)="removeComment(c.id)"
+                        class="text-[11px] text-slate-400 hover:text-red-600 cursor-pointer"
+                      >
+                        Eliminar
+                      </button>
+                    }
+                  </div>
+                  <p class="text-xs text-slate-700 mt-1.5 leading-relaxed">{{ c.content }}</p>
+                </div>
+              } @empty {
+                <p class="text-xs text-slate-500">Sin comentarios todavía.</p>
+              }
+            </div>
+
+            @if (canEdit()) {
+              <form (ngSubmit)="addComment()" class="flex gap-2">
+                <input
+                  type="text"
+                  name="newCommentText"
+                  [(ngModel)]="newCommentText"
+                  placeholder="Escribe un comentario..."
+                  class="flex-1 px-3 py-2 text-xs border border-slate-300 rounded-lg outline-none focus:border-slate-900"
+                />
+                <button
+                  type="submit"
+                  class="px-3.5 py-2 text-xs font-medium bg-slate-900 text-white rounded-lg hover:bg-slate-800 cursor-pointer"
+                >
+                  Comentar
+                </button>
+              </form>
+            }
+          </div>
+        </div>
+
+        <!-- Columna derecha: Vencimiento, Responsables, Etiquetas -->
+        <div class="lg:col-span-4 space-y-6">
+          <!-- Fecha de vencimiento -->
+          <div class="pb-5 border-b border-slate-200">
+            <label class="block text-xs font-semibold text-slate-700 mb-2">
+              Fecha de vencimiento
+            </label>
+            <input
+              type="date"
+              [ngModel]="dueDateInput"
+              [disabled]="!canEdit()"
+              (ngModelChange)="saveDueDate($event)"
+              class="w-full px-3 py-1.5 text-xs font-mono border border-slate-300 rounded-lg bg-white disabled:bg-slate-50"
+            />
+            @if (isOverdue()) {
+              <p class="mt-2 text-xs font-semibold text-red-700">Estado: Vencida</p>
+            } @else if (dueDateInput) {
+              <p class="mt-2 text-xs text-slate-500">Estado: Vigente</p>
+            }
+            @if (canEdit() && dueDateInput) {
+              <button
+                type="button"
+                (click)="saveDueDate('')"
+                class="mt-1 text-[11px] text-slate-500 underline cursor-pointer"
+              >
+                Quitar fecha
+              </button>
+            }
+          </div>
+
+          <!-- Responsables -->
+          <div class="pb-5 border-b border-slate-200">
+            <p class="text-xs font-semibold text-slate-700 mb-2.5">Responsables</p>
+            <div class="space-y-1.5">
+              @for (m of members(); track m.userId) {
+                <button
+                  type="button"
+                  [disabled]="!canEdit()"
+                  (click)="toggleAssignee(m.userId)"
+                  [class]="
+                    isAssigned(m.userId)
+                      ? 'w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg text-xs bg-slate-900 text-white cursor-pointer'
+                      : 'w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg text-xs text-slate-700 border border-slate-200 hover:bg-slate-50 cursor-pointer'
+                  "
+                >
+                  <span class="truncate">{{ m.user.fullName }}</span>
+                  <span class="font-mono text-[11px]">
+                    {{ isAssigned(m.userId) ? '✓' : '+' }}
+                  </span>
+                </button>
+              }
+            </div>
+          </div>
+
+          <!-- Etiquetas -->
+          <div class="pb-5 border-b border-slate-200">
+            <p class="text-xs font-semibold text-slate-700 mb-2.5">Etiquetas de color</p>
+            <div class="space-y-1.5">
+              @for (lbl of labels(); track lbl.id) {
+                <button
+                  type="button"
+                  [disabled]="!canEdit()"
+                  (click)="toggleLabel(lbl.id)"
+                  [class]="
+                    hasLabel(lbl.id)
+                      ? 'w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg text-xs bg-slate-100 border border-slate-400 text-slate-900 font-medium cursor-pointer'
+                      : 'w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg text-xs border border-slate-200 text-slate-600 hover:bg-slate-50 cursor-pointer'
+                  "
+                >
+                  <span class="flex items-center gap-2">
+                    <span [class]="'w-4 h-1.5 rounded-xs ' + labelBarClass(lbl.color)"></span>
+                    <span>{{ lbl.name }}</span>
+                  </span>
+                  <span class="font-mono text-[11px]">{{ hasLabel(lbl.id) ? '✓' : '+' }}</span>
+                </button>
+              }
+            </div>
+          </div>
+
+          @if (canEdit()) {
+            <button
+              type="button"
+              (click)="deleteCard()"
+              class="w-full py-2 text-xs font-medium text-red-700 border border-red-200 rounded-lg hover:bg-red-50 cursor-pointer"
+            >
+              Eliminar tarjeta
+            </button>
+          }
+        </div>
+      </div>
+    }
+  </div>
+</div>

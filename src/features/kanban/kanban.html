@@ -1,0 +1,392 @@
+<div class="px-8 py-6">
+  <!-- Encabezado -->
+  <div class="pb-5 border-b border-slate-200 flex flex-wrap items-end justify-between gap-4">
+    <div>
+      <h1 class="text-2xl font-bold tracking-tight text-slate-900">{{ boardName() }}</h1>
+      <p class="text-xs text-slate-500 mt-1">
+        {{ boardDescription() || 'Organiza las tareas del equipo por columnas Kanban.' }}
+        · Rol actual: <strong class="text-slate-800">{{ myRole() }}</strong>
+      </p>
+    </div>
+  </div>
+
+  <!-- Barra de búsqueda y filtros RF-08 -->
+  <div
+    class="mt-4 bg-white border border-slate-200 rounded-xl p-3 flex flex-wrap items-center gap-3"
+  >
+    <input
+      type="text"
+      [(ngModel)]="searchQuery"
+      placeholder="Buscar tarjetas por título o descripción..."
+      class="flex-1 min-w-[200px] px-3.5 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-lg outline-none focus:bg-white focus:border-slate-900"
+    />
+
+    <select
+      [(ngModel)]="assigneeFilter"
+      class="px-2.5 py-1.5 text-xs border border-slate-200 rounded-lg bg-white text-slate-700"
+    >
+      <option value="">Todos los responsables</option>
+      @for (m of members(); track m.userId) {
+        <option [value]="m.userId">{{ m.user.fullName }}</option>
+      }
+    </select>
+
+    <select
+      [(ngModel)]="labelFilter"
+      class="px-2.5 py-1.5 text-xs border border-slate-200 rounded-lg bg-white text-slate-700"
+    >
+      <option value="">Todas las etiquetas</option>
+      @for (lbl of labels(); track lbl.id) {
+        <option [value]="lbl.id">{{ lbl.name }}</option>
+      }
+    </select>
+
+    <select
+      [(ngModel)]="dueFilter"
+      class="px-2.5 py-1.5 text-xs border border-slate-200 rounded-lg bg-white text-slate-700"
+    >
+      <option value="">Cualquier fecha</option>
+      <option value="overdue">Vencidas</option>
+      <option value="upcoming">Vigentes</option>
+      <option value="none">Sin fecha</option>
+    </select>
+
+    @if (hasFilters()) {
+      <button
+        type="button"
+        (click)="clearFilters()"
+        class="text-xs font-medium text-slate-700 underline cursor-pointer"
+      >
+        Limpiar
+      </button>
+    }
+  </div>
+
+  <!-- Alerta WIP o errores de API -->
+  @if (alertMessage()) {
+    <div
+      class="mt-4 px-4 py-3 rounded-lg bg-amber-50 border border-amber-300 text-amber-900 text-xs flex items-center justify-between gap-4"
+    >
+      <span>{{ alertMessage() }}</span>
+      <button
+        type="button"
+        (click)="alertMessage.set(null)"
+        class="font-semibold hover:underline cursor-pointer"
+      >
+        Cerrar
+      </button>
+    </div>
+  }
+
+  @if (loading()) {
+    <p class="mt-10 text-sm text-slate-500">Cargando columnas y tarjetas...</p>
+  } @else {
+    <!-- Contenedor horizontal de listas conectadas con Angular CDK -->
+    <div cdkDropListGroup class="mt-5 flex items-start gap-4 overflow-x-auto pb-6">
+      @for (list of lists(); track list.id; let idx = $index) {
+        <section class="w-80 shrink-0 bg-slate-100/90 border border-slate-200 rounded-xl p-3.5">
+          <!-- Cabecera de lista -->
+          <div class="pb-3 mb-3 border-b border-slate-200">
+            <div class="flex items-center justify-between gap-2">
+              @if (editingListId() === list.id) {
+                <div class="flex items-center gap-1 flex-1">
+                  <input
+                    type="text"
+                    [(ngModel)]="editListTitle"
+                    class="flex-1 px-2 py-1 text-xs font-semibold bg-white border border-slate-300 rounded"
+                  />
+                  <button
+                    type="button"
+                    (click)="saveRenameList(list.id)"
+                    class="text-xs font-medium text-slate-900 px-2 py-1 cursor-pointer"
+                  >
+                    OK
+                  </button>
+                </div>
+              } @else {
+                <h2 class="text-sm font-semibold text-slate-900 truncate">{{ list.title }}</h2>
+              }
+
+              @if (isAdmin()) {
+                <div class="flex items-center gap-1 text-[11px] text-slate-500 shrink-0">
+                  <button
+                    type="button"
+                    [disabled]="idx === 0"
+                    (click)="moveListOrder(idx, -1)"
+                    title="Mover izquierda"
+                    class="px-1 hover:text-slate-900 disabled:opacity-30 cursor-pointer"
+                  >
+                    ←
+                  </button>
+                  <button
+                    type="button"
+                    [disabled]="idx === lists().length - 1"
+                    (click)="moveListOrder(idx, 1)"
+                    title="Mover derecha"
+                    class="px-1 hover:text-slate-900 disabled:opacity-30 cursor-pointer"
+                  >
+                    →
+                  </button>
+                  <button
+                    type="button"
+                    (click)="startRenameList(list)"
+                    class="px-1 hover:text-slate-900 cursor-pointer"
+                  >
+                    Editar
+                  </button>
+                  <button
+                    type="button"
+                    (click)="archiveList(list.id)"
+                    class="px-1 hover:text-red-700 cursor-pointer"
+                  >
+                    Archivar
+                  </button>
+                </div>
+              }
+            </div>
+
+            <!-- Indicador y editor WIP -->
+            <div class="mt-1.5 flex items-center justify-between text-xs font-mono">
+              <span
+                [class]="
+                  list.wipLimit !== null && list.cards.length >= list.wipLimit
+                    ? 'font-semibold text-amber-700'
+                    : 'text-slate-500'
+                "
+              >
+                @if (list.wipLimit !== null) {
+                  WIP {{ list.cards.length }}/{{ list.wipLimit }}
+                } @else {
+                  {{ list.cards.length }} tarjetas · Sin WIP
+                }
+              </span>
+
+              @if (isAdmin()) {
+                @if (editingWipListId() === list.id) {
+                  <div class="flex items-center gap-1">
+                    <input
+                      type="number"
+                      min="1"
+                      [(ngModel)]="editWipValue"
+                      placeholder="∞"
+                      class="w-12 px-1.5 py-0.5 text-xs bg-white border border-slate-300 rounded"
+                    />
+                    <button
+                      type="button"
+                      (click)="saveWip(list.id)"
+                      class="font-sans text-[11px] font-medium text-blue-700 cursor-pointer"
+                    >
+                      OK
+                    </button>
+                  </div>
+                } @else {
+                  <button
+                    type="button"
+                    (click)="startEditWip(list)"
+                    class="font-sans text-[11px] text-slate-500 hover:text-slate-900 underline cursor-pointer"
+                  >
+                    Ajustar WIP
+                  </button>
+                }
+              }
+            </div>
+          </div>
+
+          <!-- Zona Drop de tarjetas -->
+          <div
+            cdkDropList
+            [cdkDropListData]="list.cards"
+            (cdkDropListDropped)="onCardDrop($event, list)"
+            class="space-y-2.5 min-h-[60px]"
+          >
+            @for (card of filteredCards(list); track card.id) {
+              <article
+                cdkDrag
+                [cdkDragData]="card"
+                [cdkDragDisabled]="!canEditCards() || hasFilters()"
+                (click)="openCard(card.id)"
+                class="bg-white border border-slate-200 hover:border-slate-400 rounded-lg p-3.5 cursor-pointer transition-colors"
+              >
+                @if (card.labels.length > 0) {
+                  <div class="flex flex-wrap items-center gap-x-3 gap-y-1 mb-2">
+                    @for (cl of card.labels; track cl.labelId) {
+                      <span class="inline-flex items-center gap-1.5 text-[11px] text-slate-600">
+                        <span
+                          [class]="'w-3.5 h-1.5 rounded-xs ' + labelBarClass(cl.label.color)"
+                        ></span>
+                        <span>{{ cl.label.name }}</span>
+                      </span>
+                    }
+                  </div>
+                }
+
+                <h3 class="text-sm font-medium text-slate-900 leading-snug">{{ card.title }}</h3>
+
+                <div
+                  class="mt-3 pt-2 border-t border-slate-100 flex items-center justify-between gap-2 text-[11px] font-mono text-slate-500"
+                >
+                  <div class="flex flex-wrap items-center gap-2">
+                    @if (card.dueDate) {
+                      <span [class]="isOverdue(card.dueDate) ? 'text-red-700 font-semibold' : ''">
+                        {{ card.dueDate | date: 'MM-dd' }}
+                        @if (isOverdue(card.dueDate)) {
+                          · Vencida
+                        }
+                      </span>
+                    }
+                    @if (card.checklist.length > 0) {
+                      <span>✓ {{ completedChecklistCount(card) }}/{{ card.checklist.length }}</span>
+                    }
+                    @if (commentsCount(card) > 0) {
+                      <span>💬 {{ commentsCount(card) }}</span>
+                    }
+                  </div>
+
+                  @if (card.assignees.length > 0) {
+                    <div class="flex items-center -space-x-1">
+                      @for (a of card.assignees; track a.userId) {
+                        <span
+                          [title]="a.user.fullName"
+                          class="w-5 h-5 rounded-full bg-slate-900 text-white text-[10px] font-semibold flex items-center justify-center border border-white"
+                        >
+                          {{ initials(a.user.fullName) }}
+                        </span>
+                      }
+                    </div>
+                  }
+                </div>
+              </article>
+            } @empty {
+              <div
+                class="py-6 px-3 text-center text-xs text-slate-400 border border-dashed border-slate-300 rounded-lg"
+              >
+                @if (hasFilters()) {
+                  Sin coincidencias con los filtros.
+                } @else {
+                  Arrastra una tarjeta aquí o crea una nueva.
+                }
+              </div>
+            }
+          </div>
+
+          <!-- Formulario crear tarjeta -->
+          @if (canEditCards()) {
+            <div class="mt-3">
+              @if (addingCardListId() === list.id) {
+                <form
+                  (ngSubmit)="submitNewCard(list.id)"
+                  class="bg-white border border-slate-300 rounded-lg p-2.5 space-y-2"
+                >
+                  <input
+                    type="text"
+                    name="newCardTitle"
+                    [(ngModel)]="newCardTitle"
+                    placeholder="Título de la tarjeta..."
+                    class="w-full px-2.5 py-1.5 text-xs border border-slate-200 rounded outline-none focus:border-slate-900"
+                    required
+                  />
+                  <textarea
+                    name="newCardDescription"
+                    [(ngModel)]="newCardDescription"
+                    rows="2"
+                    placeholder="Descripción breve (opcional)"
+                    class="w-full px-2.5 py-1.5 text-xs border border-slate-200 rounded outline-none focus:border-slate-900"
+                  ></textarea>
+                  <div class="flex items-center gap-2">
+                    <button
+                      type="submit"
+                      class="px-3 py-1.5 text-xs font-medium bg-slate-900 text-white rounded-md cursor-pointer"
+                    >
+                      Agregar
+                    </button>
+                    <button
+                      type="button"
+                      (click)="addingCardListId.set(null)"
+                      class="px-2 py-1.5 text-xs text-slate-500 cursor-pointer"
+                    >
+                      Cancelar
+                    </button>
+                  </div>
+                </form>
+              } @else {
+                <button
+                  type="button"
+                  (click)="openAddCard(list)"
+                  class="w-full py-2 text-xs font-medium text-slate-700 hover:bg-slate-200/70 rounded-lg cursor-pointer"
+                >
+                  + Nueva tarjeta
+                </button>
+              }
+            </div>
+          }
+        </section>
+      }
+
+      <!-- Botón agregar nueva columna (solo ADMIN) -->
+      @if (isAdmin()) {
+        <div class="w-72 shrink-0">
+          @if (showAddList()) {
+            <form
+              (ngSubmit)="submitNewList()"
+              class="bg-white border border-slate-200 rounded-xl p-4 space-y-3"
+            >
+              <p class="text-xs font-semibold text-slate-900">Nueva lista Kanban</p>
+              <input
+                type="text"
+                name="newListTitle"
+                [(ngModel)]="newListTitle"
+                placeholder="Ej. En revisión"
+                class="w-full px-3 py-1.5 text-xs border border-slate-300 rounded-lg outline-none focus:border-slate-900"
+                required
+              />
+              <input
+                type="number"
+                min="1"
+                name="newListWip"
+                [(ngModel)]="newListWip"
+                placeholder="Límite WIP (opcional)"
+                class="w-full px-3 py-1.5 text-xs border border-slate-300 rounded-lg outline-none focus:border-slate-900"
+              />
+              <div class="flex items-center gap-2">
+                <button
+                  type="submit"
+                  class="px-3.5 py-1.5 text-xs font-medium bg-slate-900 text-white rounded-lg cursor-pointer"
+                >
+                  Crear lista
+                </button>
+                <button
+                  type="button"
+                  (click)="showAddList.set(false)"
+                  class="px-2.5 py-1.5 text-xs text-slate-500 cursor-pointer"
+                >
+                  Cancelar
+                </button>
+              </div>
+            </form>
+          } @else {
+            <button
+              type="button"
+              (click)="showAddList.set(true)"
+              class="w-full py-3.5 px-4 rounded-xl text-xs font-medium border border-dashed border-slate-300 text-slate-600 hover:border-slate-500 hover:bg-white cursor-pointer"
+            >
+              + Agregar lista
+            </button>
+          }
+        </div>
+      }
+    </div>
+  }
+
+  @if (selectedCardId(); as cardId) {
+    <app-card-modal
+      [boardId]="boardId"
+      [cardId]="cardId"
+      [lists]="lists()"
+      [members]="members()"
+      [labels]="labels()"
+      [canEdit]="canEditCards()"
+      (closed)="selectedCardId.set(null)"
+      (changed)="loadBoard()"
+    />
+  }
+</div>

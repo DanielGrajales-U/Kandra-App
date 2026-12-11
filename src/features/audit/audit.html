@@ -1,0 +1,66 @@
+<div class="max-w-6xl mx-auto px-8 py-8 space-y-6">
+  <div>
+    <h1 class="text-2xl font-bold tracking-tight text-slate-900">Historial de actividad</h1>
+    <p class="text-sm text-slate-600 mt-1">
+      Registro automático de acciones realizadas en este tablero (quién, qué y cuándo).
+    </p>
+  </div>
+
+  <!-- Buscador y filtro por tipo -->
+  <div class="bg-white border border-slate-200 rounded-xl p-4 flex flex-wrap gap-3">
+    <input
+      type="text"
+      [(ngModel)]="searchQuery"
+      (ngModelChange)="loadLogs()"
+      placeholder="Buscar en el historial..."
+      class="flex-1 min-w-[220px] px-3.5 py-2 text-xs border border-slate-300 rounded-lg outline-none focus:border-slate-900"
+    />
+    <select
+      [(ngModel)]="actionFilter"
+      (ngModelChange)="loadLogs()"
+      class="px-3 py-2 text-xs border border-slate-300 rounded-lg bg-white outline-none focus:border-slate-900"
+    >
+      <option value="">Todos los tipos</option>
+      <option value="BOARD">Tablero</option>
+      <option value="MEMBER">Miembros</option>
+      <option value="LIST">Listas</option>
+      <option value="CARD">Tarjetas</option>
+      <option value="WIP">Límite WIP</option>
+    </select>
+  </div>
+
+  <div class="bg-white border border-slate-200 rounded-xl overflow-hidden">
+    <table class="w-full text-left border-collapse text-xs">
+      <thead>
+        <tr class="border-b border-slate-200 bg-slate-50 text-slate-600">
+          <th class="py-3 px-5 font-semibold">Cuándo</th>
+          <th class="py-3 px-4 font-semibold">Quién</th>
+          <th class="py-3 px-4 font-semibold">Tipo</th>
+          <th class="py-3 px-5 font-semibold">Acción registrada</th>
+        </tr>
+      </thead>
+      <tbody class="divide-y divide-slate-100">
+        @for (log of logs(); track log.id) {
+          <tr class="hover:bg-slate-50/70">
+            <td class="py-3 px-5 font-mono text-slate-500 whitespace-nowrap">
+              {{ log.createdAt | date:'dd MMM, HH:mm' }}
+            </td>
+            <td class="py-3 px-4 font-medium text-slate-900 whitespace-nowrap">
+              {{ log.actor.fullName }}
+            </td>
+            <td class="py-3 px-4 font-mono text-slate-600 whitespace-nowrap">
+              {{ log.actionType }}
+            </td>
+            <td class="py-3 px-5 text-slate-700">{{ log.summary }}</td>
+          </tr>
+        } @empty {
+          <tr>
+            <td colspan="4" class="py-8 text-center text-slate-500">
+              No hay registros de actividad con esos filtros.
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+</div>

@@ -1,0 +1,68 @@
+<div class="min-h-screen bg-slate-50 flex">
+  <!-- Sidebar contextualizado únicamente al tablero activo -->
+  <aside
+    class="w-64 shrink-0 bg-white border-r border-slate-200 flex flex-col justify-between sticky top-0 h-screen"
+  >
+    <div>
+      <div class="px-5 py-4 border-b border-slate-200">
+        <span class="text-lg font-bold tracking-tight text-slate-900">KANDRA</span>
+        <p class="text-xs font-medium text-slate-700 truncate mt-1">{{ boardName() }}</p>
+        @if (myRole()) {
+          <p class="text-[11px] text-slate-400">Rol: {{ myRole() }}</p>
+        }
+      </div>
+
+      <nav class="p-3 space-y-1 text-xs font-medium">
+        <a
+          routerLink="/boards"
+          class="block px-3 py-2 rounded-lg text-slate-500 hover:bg-slate-100 hover:text-slate-900"
+        >
+          ← Mis tableros
+        </a>
+
+        <div class="my-2 border-t border-slate-100"></div>
+
+        <a
+          [routerLink]="['/boards', boardId(), 'kanban']"
+          routerLinkActive="bg-slate-900 text-white"
+          class="block px-3 py-2 rounded-lg text-slate-700 hover:bg-slate-100"
+        >
+          Tablero Kanban
+        </a>
+        <a
+          [routerLink]="['/boards', boardId(), 'members']"
+          routerLinkActive="bg-slate-900 text-white"
+          class="block px-3 py-2 rounded-lg text-slate-700 hover:bg-slate-100"
+        >
+          Miembros
+        </a>
+        <a
+          [routerLink]="['/boards', boardId(), 'audit']"
+          routerLinkActive="bg-slate-900 text-white"
+          class="block px-3 py-2 rounded-lg text-slate-700 hover:bg-slate-100"
+        >
+          Historial
+        </a>
+      </nav>
+    </div>
+
+    <div class="p-4 border-t border-slate-200 text-xs">
+      @if (auth.currentUser(); as user) {
+        <p class="font-medium text-slate-900 truncate">{{ user.fullName }}</p>
+        <p class="text-[11px] text-slate-400 truncate">{{ user.email }}</p>
+      }
+      <button
+        type="button"
+        (click)="auth.logout()"
+        class="mt-3 w-full py-1.5 text-xs font-medium text-slate-700 border border-slate-300 rounded-lg hover:bg-slate-100 cursor-pointer"
+      >
+        Cerrar sesión
+      </button>
+    </div>
+  </aside>
+
+  <!-- Aquí Angular pinta Kanban, Miembros o Historial -->
+  <main class="flex-1 min-w-0">
+    <router-outlet />
+  </main>
+</div>

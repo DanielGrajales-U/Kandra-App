@@ -1,0 +1,210 @@
+<div class="min-h-screen bg-slate-50">
+  <!-- Barra superior limpia sin sidebar -->
+  <header class="bg-white border-b border-slate-200 px-6 py-4 flex items-center justify-between">
+    <span class="text-lg font-bold tracking-tight text-slate-900">KANDRA</span>
+
+    <div class="flex items-center gap-4 text-xs">
+      @if (auth.currentUser(); as user) {
+        <span class="text-slate-600">
+          {{ user.fullName }} · <span class="text-slate-400">{{ user.email }}</span>
+        </span>
+      }
+      <button
+        type="button"
+        (click)="auth.logout()"
+        class="px-3 py-1.5 font-medium text-slate-700 border border-slate-300 rounded-lg hover:bg-slate-100 cursor-pointer"
+      >
+        Cerrar sesión
+      </button>
+    </div>
+  </header>
+
+  <main class="max-w-6xl mx-auto px-6 py-10">
+    <!-- Cabecera centrada como tu wireframe -->
+    <div class="text-center max-w-xl mx-auto">
+      <h1 class="text-2xl font-bold tracking-tight text-slate-900">Mis Tableros</h1>
+      <p class="text-sm text-slate-600 mt-1">
+        Todos los tableros donde participas como administrador, miembro u observador.
+      </p>
+
+      <div class="mt-6 flex flex-wrap items-center justify-center gap-3">
+        <div class="flex items-center p-1 bg-slate-200/70 rounded-lg">
+          <button
+            type="button"
+            (click)="setFilter(false)"
+            [class]="
+              !showArchived()
+                ? 'px-3.5 py-1.5 text-xs font-medium rounded-md bg-slate-900 text-white cursor-pointer'
+                : 'px-3.5 py-1.5 text-xs font-medium rounded-md text-slate-600 hover:text-slate-900 cursor-pointer'
+            "
+          >
+            Activos
+          </button>
+          <button
+            type="button"
+            (click)="setFilter(true)"
+            [class]="
+              showArchived()
+                ? 'px-3.5 py-1.5 text-xs font-medium rounded-md bg-slate-900 text-white cursor-pointer'
+                : 'px-3.5 py-1.5 text-xs font-medium rounded-md text-slate-600 hover:text-slate-900 cursor-pointer'
+            "
+          >
+            Archivados
+          </button>
+        </div>
+
+        <button
+          type="button"
+          (click)="showCreateForm.set(!showCreateForm())"
+          class="px-4 py-2 text-xs font-medium bg-slate-900 text-white rounded-lg hover:bg-slate-800 cursor-pointer"
+        >
+          + Nuevo Tablero
+        </button>
+      </div>
+    </div>
+
+    <!-- Formulario para crear tablero -->
+    @if (showCreateForm()) {
+      <form
+        (ngSubmit)="createBoard()"
+        class="mt-8 max-w-xl mx-auto bg-white border border-slate-200 rounded-xl p-5 space-y-4"
+      >
+        <h2 class="text-sm font-semibold text-slate-900">Crear nuevo tablero</h2>
+        <div class="space-y-3">
+          <input
+            type="text"
+            name="newName"
+            [(ngModel)]="newName"
+            placeholder="Nombre del tablero (ej. Proyecto Kanban — Sprint 3)"
+            class="w-full px-3.5 py-2 text-sm border border-slate-300 rounded-lg outline-none focus:border-slate-900"
+            required
+          />
+          <input
+            type="text"
+            name="newDescription"
+            [(ngModel)]="newDescription"
+            placeholder="Descripción breve (opcional)"
+            class="w-full px-3.5 py-2 text-sm border border-slate-300 rounded-lg outline-none focus:border-slate-900"
+          />
+        </div>
+        <div class="flex justify-end gap-2">
+          <button
+            type="button"
+            (click)="showCreateForm.set(false)"
+            class="px-3.5 py-2 text-xs font-medium text-slate-600 border border-slate-300 rounded-lg hover:bg-slate-50 cursor-pointer"
+          >
+            Cancelar
+          </button>
+          <button
+            type="submit"
+            class="px-4 py-2 text-xs font-medium bg-slate-900 text-white rounded-lg hover:bg-slate-800 cursor-pointer"
+          >
+            Crear tablero
+          </button>
+        </div>
+      </form>
+    }
+
+    @if (errorMessage()) {
+      <div
+        class="mt-6 max-w-xl mx-auto p-3 rounded-lg text-xs bg-red-50 border border-red-200 text-red-700"
+      >
+        {{ errorMessage() }}
+      </div>
+    }
+
+    <!-- Grilla de tableros -->
+    @if (loading()) {
+      <p class="mt-12 text-center text-sm text-slate-500">Cargando tableros...</p>
+    } @else {
+      <div class="mt-8 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+        @for (board of boards(); track board.id) {
+          <article
+            class="bg-white border border-slate-200 rounded-xl p-5 flex flex-col justify-between"
+          >
+            <div>
+              @if (editingBoardId() === board.id) {
+                <div class="flex items-center gap-2">
+                  <input
+                    type="text"
+                    name="editName"
+                    [(ngModel)]="editName"
+                    class="flex-1 px-2.5 py-1 text-sm border border-slate-300 rounded-md outline-none focus:border-slate-900"
+                  />
+                  <button
+                    type="button"
+                    (click)="saveRename(board.id)"
+                    class="px-2.5 py-1 text-xs font-medium bg-slate-900 text-white rounded-md cursor-pointer"
+                  >
+                    Guardar
+                  </button>
+                  <button
+                    type="button"
+                    (click)="editingBoardId.set(null)"
+                    class="px-2 py-1 text-xs text-slate-500 hover:text-slate-900 cursor-pointer"
+                  >
+                    Cancelar
+                  </button>
+                </div>
+              } @else {
+                <h2 class="text-base font-semibold text-slate-900 leading-snug">
+                  {{ board.name }}
+                </h2>
+              }
+
+              <p class="text-xs text-slate-600 mt-2 leading-relaxed">
+                {{ board.description || 'Sin descripción.' }}
+              </p>
+
+              <div
+                class="mt-4 pt-3 border-t border-slate-100 text-xs text-slate-500 flex flex-wrap gap-2"
+              >
+                <span>{{ board._count.members }} miembros</span>
+                <span>·</span>
+                <span>{{ roleLabel(board.myRole) }}</span>
+              </div>
+            </div>
+
+            <div class="mt-5 flex items-center justify-between gap-2">
+              <button
+                type="button"
+                (click)="openBoard(board.id)"
+                class="px-3.5 py-2 text-xs font-medium bg-slate-900 text-white rounded-lg hover:bg-slate-800 cursor-pointer"
+              >
+                Abrir Tablero →
+              </button>
+
+              @if (board.myRole === 'ADMIN') {
+                <div class="flex items-center gap-2 text-xs">
+                  <button
+                    type="button"
+                    (click)="startRename(board)"
+                    class="text-slate-500 hover:text-slate-900 cursor-pointer"
+                  >
+                    Renombrar
+                  </button>
+                  <button
+                    type="button"
+                    (click)="toggleArchive(board)"
+                    class="text-slate-500 hover:text-red-700 cursor-pointer"
+                  >
+                    {{ board.archived ? 'Restaurar' : 'Archivar' }}
+                  </button>
+                </div>
+              }
+            </div>
+          </article>
+        } @empty {
+          <div class="col-span-full bg-white border border-slate-200 rounded-xl p-10 text-center">
+            <p class="text-sm font-medium text-slate-900">
+              No hay tableros {{ showArchived() ? 'archivados' : 'activos' }} todavía
+            </p>
+            <p class="text-xs text-slate-500 mt-1">
+              Crea uno nuevo con el botón "+ Nuevo Tablero" para comenzar.
+            </p>
+          </div>
+        }
+      </div>
+    }
+  </main>
+</div>
